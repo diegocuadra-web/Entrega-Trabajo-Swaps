@@ -86,8 +86,4 @@ Registro vivo. Cada punto indica la pregunta del enunciado a la que afecta. Lo m
 23. **Regulación (P15).** Fuentes: comunicado de la SP del 09-04-2026 y Compendio de Normas,
     Libro IV, Título I, Letra A, Capítulo III. No se leyó el texto de la Resolución 549.
 
-## Por decidir
 
-- P3: se usaron 3 meses, 5 años y 10 años como corto, mediano y largo plazo; falta que el grupo lo confirme.
-- P21: la evaluación es un borrador; debe reflejar la opinión del grupo.
-- P22: decidir si se incluye la autorización para compartir el informe.
