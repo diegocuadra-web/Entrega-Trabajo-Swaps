@@ -1,0 +1,666 @@
+% Informe del proyecto. Compilar desde esta carpeta: latexmk -pdf informe.tex
+% Las cifras y tablas se leen de ../output/tablas (las genera main.py).
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,float,caption,enumitem,fancyhdr,microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\graphicspath{{../output/figuras/}}
+
+% Textos en español (sin depender del paquete babel-spanish)
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\contentsname}{Contenido}
+\renewcommand{\refname}{Referencias}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=3em
+\setlength{\parskip}{0.6em} \setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\fuente}[1]{\par\vspace{2pt}{\footnotesize Fuente: #1}}
+\pagestyle{fancy} \fancyhf{}
+\fancyhead[L]{\small Efecto de los swaps de tasas extranjeras en los fondos de pensiones}
+\fancyhead[R]{\small AFP Capital, Fondo E}
+\fancyfoot[C]{\thepage}
+
+\input{../output/tablas/m1_macros.tex}
+\input{../output/tablas/m2_macros.tex}
+\input{../output/tablas/m3_macros.tex}
+\usepackage{xcolor}
+\newcommand{\pendiente}[1]{\textcolor{red}{[#1]}}
+% \input expandible, para usarlo dentro de tablas
+\makeatletter\newcommand{\tabla}[1]{\@@input ../output/tablas/#1 }\makeatother
+
+\begin{document}
+
+% ------------------------------------------------------------------ Portada
+\begin{titlepage}
+\centering
+{\large Pontificia Universidad Católica de Chile\par Instituto de Economía\par}
+\vspace{0.4cm}
+{\large Mercados Financieros (EAE3301)\par Profesor: Jaime Casassus\par}
+\vspace{3.5cm}
+{\LARGE\bfseries Efecto de los swaps de tasas extranjeras en los fondos de pensiones\par}
+\vspace{1.2cm}
+{\Large AFP asignada: \textbf{AFP Capital}\par Fondo analizado: \textbf{Fondo E}\par}
+\vspace{3.5cm}
+{\large Integrantes\par}
+\vspace{0.3cm}
+{\large Diego Cuadra\par Ricardo Hüe\par María Jesus Bobenrieth\par}
+\vfill
+{\large 29 de noviembre de 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------- Introducción
+\section{Introducción}
+
+Entre enero y septiembre de 2026, los primeros nueve meses del año, el Fondo E del sistema previsional registró una rentabilidad real promedio de $-$10,39\%. Se trata de un resultado inusual para el fondo de perfil más conservador y afecta especialmente a las personas próximas a jubilarse. El debate público ha puesto el foco en los swaps de tasas de interés en dólares mantenidos por los fondos y en los cambios regulatorios aplicados a estos instrumentos.
+
+Este informe estudia específicamente el Fondo E de AFP Capital y organiza el análisis en tres módulos. En el primero se estima la estructura de tasas de interés en dólares utilizada posteriormente para valorizar los swaps. En el segundo se reconstruyen las posiciones del fondo en estos contratos a partir de las carteras publicadas por la Superintendencia de Pensiones y de los datos agregados del SIID. En el tercero se analizan dichas posiciones desde la perspectiva regulatoria, se mide su exposición al riesgo de tasas y se calcula su contribución al resultado del fondo durante 2026; finalmente, se evalúan sus efectos para los afiliados.
+
+Todos los cálculos, tablas y gráficos se generan mediante código reproducible. En cada apartado y en los anexos se especifican las fuentes utilizadas, las fechas en que se descargaron los datos y los supuestos adoptados.
+
+% ---------------------------------------------------------------- Módulo I
+\section{Módulo I: estructura de tasas de interés en dólares}
+
+\subsection{Qué son las tasas CMT (pregunta 1)}
+
+Las tasas \emph{Constant Maturity Treasury} (CMT) representan los rendimientos de los instrumentos del Tesoro de Estados Unidos para un conjunto predeterminado de vencimientos, que abarca desde 1 mes hasta 30 años. No corresponden a un bono particular: cada plazo fijo se calcula usando la curva de rendimientos a la par que el Tesoro estima diariamente. Por ello, existe una tasa CMT a 10 años todos los días, aunque ningún bono tenga exactamente diez años restantes hasta su vencimiento.
+
+\textbf{Instrumentos que sustentan las tasas.} La curva se construye utilizando los títulos del Tesoro más recientemente emitidos para cada plazo (\emph{on-the-run}), que suelen ser los más líquidos. Se consideran letras (\emph{Treasury bills}) para vencimientos de hasta un año, y notas y bonos (\emph{Treasury notes} y \emph{bonds}) para plazos que van de 2 a 30 años.
+
+\textbf{Cupones.} Las letras se colocan con descuento, no generan pagos de cupón y restituyen su valor nominal al vencimiento. En contraste, las notas y los bonos pagan cupones fijos cada seis meses. Las CMT se expresan como rendimientos equivalentes a los de un bono, con capitalización semestral, de manera que los distintos vencimientos puedan compararse directamente.
+
+\textbf{Información utilizada.} De acuerdo con el Departamento del Tesoro de Estados Unidos (U.S. Department of the Treasury, s.f.), la construcción de la curva utiliza cotizaciones indicativas de compra (\emph{bid}) del mercado secundario, en lugar de operaciones efectivamente realizadas. Estas cotizaciones son recopiladas por el Banco de la Reserva Federal de Nueva York cerca de las 15:30 horas de cada día hábil. Con esos datos, el Tesoro estima la curva par mediante interpolación monótona convexa (\emph{monotone convex}), metodología vigente desde diciembre de 2021, y obtiene el rendimiento correspondiente a cada vencimiento fijo. La Reserva Federal no calcula estas tasas; las publica en su informe estadístico H.15 (Board of Governors of the Federal Reserve System, s.f.), del cual las toma FRED.
+
+\textbf{Por qué no equivalen a tasas cero.} La CMT representa un rendimiento a la par: la tasa de cupón que permitiría que un bono con ese vencimiento se negociara exactamente a su valor nominal. Cuando el plazo supera un año, este rendimiento resume el descuento aplicado a todos los cupones intermedios y al principal. Una tasa cero cupón, en cambio, refleja el descuento de un único flujo. Ambas tasas coinciden únicamente si la curva es plana.
+
+\subsection{Datos (pregunta 2)}
+
+Los datos diarios de las CMT para el período comprendido entre octubre de 2016 y septiembre de 2026 se obtuvieron de FRED utilizando la librería \texttt{fredapi}. Para cada mes se conservó la última observación disponible. Se incluyeron las \MImadureces{} madureces con datos completos a lo largo de toda la muestra: 1, 3 y 6 meses, además de 1, 2, 3, 5, 7, 10, 20 y 30 años (series DGS1MO, DGS3MO, DGS6MO, DGS1, DGS2, DGS3, DGS5, DGS7, DGS10, DGS20 y DGS30). Se excluyeron los plazos de 1,5, 2 y 4 meses, ya que sus series no cubren todo el intervalo. La base final contiene \MImeses{} meses y \MImadureces{} vencimientos, es decir, \MIobs{} observaciones. La Tabla~\ref{tab:cmt} muestra las primeras y últimas filas, mientras que el archivo \texttt{output/tablas/p2\_cmt\_mensual.csv} contiene la tabla íntegra.
+
+\begin{table}[H]
+\centering
+\caption{Tasas CMT al último día hábil de cada mes (porcentaje anual), extracto}
+\label{tab:cmt}
+\small
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+\tabla{p2_extracto.tex}
+\bottomrule
+\end{tabular}
+\fuente{FRED, Federal Reserve Bank of St.\ Louis. Madureces en meses (m) y años (a).}
+\end{table}
+
+\subsection{Evolución de las tasas de corto, mediano y largo plazo (pregunta 3)}
+
+La Figura~\ref{fig:tasas} muestra la trayectoria de las tasas a 3 meses, 5 años y 10 años, seleccionadas como referencias de corto, mediano y largo plazo, respectivamente. Se distinguen cuatro etapas: un incremento paulatino entre 2016 y 2018; una caída hasta valores próximos a cero durante la pandemia de 2020; un aumento rápido en 2022 y 2023, cuando la tasa de corto plazo superó a las de mayor vencimiento y la curva se invirtió; y, desde fines de 2024, la recuperación de una pendiente positiva. En 2026 las tres tasas suben y la correspondiente a 10 años termina septiembre en 5,29\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{p3_tasas_representativas.png}
+\caption{Tasas CMT a 3 meses, 5 años y 10 años, octubre de 2016 a septiembre de 2026}
+\label{fig:tasas}
+\fuente{elaboración propia con datos de FRED.}
+\end{figure}
+
+\subsection{Estimación de Nelson y Siegel (preguntas 4 y 5)}
+
+A partir de las tasas CMT se ajustó directamente la siguiente variante del modelo de Nelson y Siegel (1987):
+\begin{equation}
+y(m) = \beta_0 + \beta_1\,\frac{1-e^{-m/\tau}}{m/\tau}
+     + \beta_2\left(\frac{1-e^{-m/\tau}}{m/\tau} - e^{-m/\tau}\right),
+\label{eq:ns}
+\end{equation}
+En esta expresión, $m$ representa la madurez y $\tau>0$ es el parámetro de decaimiento; ambos se miden en años, mientras que $y(m)$ está expresada en porcentaje. Puesto que las CMT son rendimientos a la par, la curva estimada debe interpretarse como una curva par, no como una curva cero cupón.
+
+Fijado un valor de $\tau$, la expresión es lineal respecto de $\beta_0$, $\beta_1$ y $\beta_2$. En consecuencia, para cada mes se estimaron esos tres coeficientes mediante mínimos cuadrados ordinarios, tomando las \MImadureces{} tasas mensuales como observaciones y manteniendo un único $\tau$ para toda la muestra. Como comprobación, al establecer $\tau = 1$ año, la suma de los SCR de las \MImeses{} regresiones mensuales es de \MIscrUno{} puntos porcentuales al cuadrado, calculada sobre \MIobs{} observaciones.
+
+La búsqueda del $\tau$ óptimo se realizó sobre una grilla desde 0,05 hasta 15 años, con incrementos de 0,001. Para cada valor se estimaron nuevamente las \MImeses{} regresiones y se sumaron sus SCR. El menor resultado corresponde a $\tau = \MItau{}$ años, con un SCR agregado de \MIscrMin{} puntos porcentuales al cuadrado (Tabla~\ref{tab:ajuste} y Figura~\ref{fig:scr}). Dentro del intervalo evaluado, la función es continua y suave, y registra un único mínimo.
+
+\begin{table}[H]
+\centering
+\caption{Ajuste del modelo de Nelson y Siegel}
+\label{tab:ajuste}
+\begin{tabular}{lrrr}
+\toprule
+Caso & $\tau$ (años) & SCR total (pp$^2$) & Observaciones \\
+\midrule
+\tabla{p4_p5_ajuste.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia. SCR: suma de cuadrados de los residuos de las \MImeses{} regresiones mensuales.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{p5_scr_por_tau.png}
+\caption{Suma total de cuadrados de los residuos para cada valor de $\tau$}
+\label{fig:scr}
+\fuente{elaboración propia.}
+\end{figure}
+
+\subsection{Evolución de los parámetros (pregunta 6)}
+
+En la Figura~\ref{fig:betas} se muestran las estimaciones de los parámetros obtenidas con el $\tau$ óptimo. Su evolución resulta consistente con la dinámica observada en las tasas:
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Nivel ($\beta_0$).} Representa el valor al que converge la curva para vencimientos largos. Alcanzó un mínimo de \MIbetaCeroMin{}\% a mediados de 2020 y, desde 2022, inició un avance persistente hasta situarse en \MIbetaCeroFin{}\% en septiembre de 2026, el máximo de toda la muestra.
+\item \textbf{Pendiente ($\beta_1$).} Expresa la brecha entre la tasa instantánea de corto plazo y el nivel de largo plazo. Por ello, cuando toma valores negativos, la curva presenta pendiente positiva. El parámetro se volvió positivo entre fines de 2022 y 2024, etapa en que la curva estuvo invertida, y retornó a terreno negativo desde 2025.
+\item \textbf{Curvatura ($\beta_2$).} Este coeficiente incide en los vencimientos intermedios y, con el $\tau$ estimado, alcanza su mayor efecto cerca de los 3,8 años. Es el parámetro más volátil. Su máximo se registró en abril de 2022 y coincide con el aumento anticipado de las tasas de plazo medio al inicio del ciclo de alzas de la Reserva Federal.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{p6_betas.png}
+\caption{Evolución mensual de $\beta_0$, $\beta_1$ y $\beta_2$}
+\label{fig:betas}
+\fuente{elaboración propia.}
+\end{figure}
+
+\subsection{Comparación con la curva de la Reserva Federal (pregunta 7)}
+
+La Figura~\ref{fig:svenpy} compara la curva estimada en este trabajo con las tasas par SVENPY publicadas por el \emph{Federal Reserve Board}, que Gürkaynak, Sack y Wright (2007) estiman mediante el modelo de Svensson (1994). Se consideran los últimos días hábiles de diciembre de 2023, diciembre de 2024, diciembre de 2025 y septiembre de 2026. Las diferencias entre ambas curvas se resumen en la Tabla~\ref{tab:svenpy}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{p7_comparacion_svenpy.png}
+\caption{Curva par estimada y curva par SVENPY en las cuatro fechas}
+\label{fig:svenpy}
+\fuente{elaboración propia con datos de FRED y del Federal Reserve Board.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Diferencia entre la curva propia y las SVENPY (puntos base)}
+\label{tab:svenpy}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{6}{c}{Madurez (años)} & Media \\
+\cmidrule(lr){2-7}
+Fecha & 1 & 2 & 5 & 10 & 20 & 30 & absoluta \\
+\midrule
+\tabla{p7_diferencias.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia. Diferencia = curva propia menos SVENPY. La media absoluta considera las 30 madureces anuales.}
+\end{table}
+
+En los tres cierres de diciembre se observa una elevada similitud entre las curvas: la diferencia absoluta promedio se aproxima a 4 puntos base y no supera los 7 puntos en ninguno de los vencimientos incluidos en la tabla. Se identifican tres diferencias principales.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Flexibilidad.} Svensson contempla un segundo componente de curvatura y un parámetro de decaimiento propio para ese término. Además, la Reserva Federal actualiza diariamente la estimación de todos sus parámetros. El modelo utilizado aquí solo incorpora una curvatura y mantiene un $\tau$ común durante toda la muestra, lo que limita su capacidad para reproducir curvas con más de un cambio de pendiente.
+\item \textbf{Septiembre de 2026.} En esta fecha se registra el ajuste menos preciso, con una diferencia promedio cercana a 9 puntos base. Para los plazos de 1 y 2 años, la curva estimada queda entre 13 y 14 puntos base por debajo de la de la Fed; a 10 años, se ubica aproximadamente 12 puntos por encima. La curva observada presenta ese día un fuerte ascenso hasta los 3 años, luego se aplana entre 3 y 10 años y vuelve a subir hacia los 20 años. Una única curvatura no permite reproducir adecuadamente esa configuración.
+\item \textbf{Datos de origen.} La estimación propia utiliza 11 tasas CMT, que ya constituyen una interpolación basada en los títulos más recientes, e incluye las letras de corto plazo. En cambio, la Reserva Federal estima su curva a partir de los precios de un conjunto más amplio de notas y bonos, sin incorporar letras ni las emisiones más recientes.
+\end{itemize}
+
+La diferencia observada en septiembre de 2026 es relevante para las secciones siguientes, ya que esa misma curva se emplea en el módulo III para calcular el valor de los swaps al cierre del período. Esta circunstancia se considera una limitación del análisis y se retoma al discutir los resultados.
+
+% --------------------------------------------------------------- Módulo II
+\section{Módulo II: montos vigentes en swaps de tasas de interés en dólares}
+
+\subsection{AFP asignada, patrimonio y rentabilidad (pregunta 8)}
+
+Los dígitos verificadores de los RUT de quienes integran el grupo son 5, 7 y 9. La suma es 21 y, dado que $21 \bmod 7 = 0$, la asignación correspondiente es el Fondo E de AFP Capital.
+
+La información del valor cuota y del patrimonio se obtuvo desde el sitio de la Superintendencia de Pensiones para el 31 de diciembre de 2025 y para el último día de cada mes entre enero y septiembre de 2026. Todas las observaciones corresponden a valores confirmados. La rentabilidad nominal mensual se determinó mediante la variación porcentual del valor cuota, mientras que la rentabilidad real se obtuvo ajustando ese resultado por la variación de la UF en el mismo lapso:
+\[
+1 + r_t^{\text{real}} = \frac{1 + r_t^{\text{nominal}}}{\text{UF}_t/\text{UF}_{t-1}}.
+\]
+Los datos de la UF se extrajeron del apartado ``Valores monetarios'' de la Superintendencia de Pensiones, que reproduce las cifras diarias publicadas por el Banco Central de Chile.
+
+\begin{table}[H]
+\centering
+\caption{Fondo E de AFP Capital: valor cuota, patrimonio y rentabilidades}
+\label{tab:rent}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & Valor cuota & Patrimonio & UF & \multicolumn{2}{c}{Rent.\ mensual} & \multicolumn{2}{c}{Rent.\ acumulada} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Fecha & (\$) & (MMM\$) & (\$) & Nominal & Real & Nominal & Real \\
+\midrule
+\tabla{p8_tabla.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia con datos de la Superintendencia de Pensiones. MMM\$: miles de millones de pesos. Rentabilidad acumulada desde el 31-12-2025.}
+\end{table}
+
+En el lapso entre diciembre de 2025 y septiembre de 2026, el fondo acumuló una rentabilidad nominal de \MIInominal{}. Al incorporar el aumento de \MIIuf{} de la UF, la rentabilidad real llegó a \MIIreal{} (Tabla~\ref{tab:rent} y Figura~\ref{fig:rentacum}). Frente al promedio de $-$10,39\% del sistema señalado en la introducción, el resultado de AFP Capital fue ligeramente peor. El retroceso se produjo principalmente durante la segunda mitad del período; \MIIpeorMes{} fue el mes más negativo, con una rentabilidad nominal de \MIIpeorMesRent{}. Por su parte, el patrimonio pasó de \MIIpatIni{} a \MIIpatFin{} billones de pesos (\MIIpatVar{}). Esta contracción, superior a la caída del valor cuota, sugiere que también se registraron retiros netos de recursos del fondo (Figura~\ref{fig:pat}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{p8_patrimonio.png}
+\caption{Patrimonio del Fondo E de AFP Capital al cierre de cada mes}
+\label{fig:pat}
+\fuente{elaboración propia con datos de la Superintendencia de Pensiones. Un billón equivale a $10^{12}$ pesos.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{p8_rentabilidad_acumulada.png}
+\caption{Rentabilidad acumulada nominal y real desde el 31 de diciembre de 2025}
+\label{fig:rentacum}
+\fuente{elaboración propia con datos de la Superintendencia de Pensiones.}
+\end{figure}
+
+\subsection{Derivados de los Fondos de Pensiones según el SIID (pregunta 9)}
+
+El Monitor de Derivados del SIID informa los montos vigentes al cierre mensual para el conjunto de los Fondos de Pensiones. Las cifras corresponden a nocionales ---la base sobre la que se determinan los pagos de intereses--- y no al valor de mercado de los contratos. Como están expresadas en millones de dólares de Estados Unidos, no requieren conversión monetaria. Las series se obtuvieron de la Base de Datos Estadísticos del Banco Central, que reproduce las mismas estadísticas del Monitor, debido a que, al momento de la descarga, los archivos Excel disponibles en este último solo llegaban hasta abril de 2026.
+
+La Figura~\ref{fig:siid} expone los montos vigentes por subyacente desde \MIIsiidDesde{}. En septiembre de 2026, el total alcanza \MIIsiidTotal{} miles de millones de dólares; de ese monto, \MIIsiidExt{} (\MIIsiidExtPart{}) corresponden a swaps de tasas de interés extranjeras. Esta clase de instrumentos explica prácticamente la totalidad del crecimiento registrado durante el período, pues tres años antes alcanzaba \MIIsiidExtIni{} miles de millones.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{p9_siid_subyacente.png}
+\caption{Fondos de Pensiones: montos vigentes totales en derivados por tipo de subyacente}
+\label{fig:siid}
+\fuente{elaboración propia con datos del SIID, Banco Central de Chile (cuadro DER\_RES\_POS\_02 de la BDE).}
+\end{figure}
+
+En la Figura~\ref{fig:siidswaps} se presenta el detalle de los swaps de tasas extranjeras. El SIID clasifica las operaciones según la tasa variable: cuando se vende tasa variable, el fondo paga una tasa flotante y recibe una fija (compra fija); cuando se compra tasa variable, paga fija y recibe flotante (venta fija). Hasta marzo de 2026, ambos sentidos crecieron a un ritmo muy parecido. El monto total llegó a su punto máximo en abril de 2026, con \MIIsiidExtMax{} miles de millones, y desde entonces las compras de tasa variable cayeron a menos de la mitad, mientras las ventas se mantuvieron.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{p9_siid_swaps_extranjeros.png}
+\caption{Fondos de Pensiones: montos vigentes en swaps de tasas de interés extranjeras}
+\label{fig:siidswaps}
+\fuente{elaboración propia con datos del SIID, Banco Central de Chile (cuadro DER\_TAS\_FP\_STO\_01 de la BDE).}
+\end{figure}
+
+\subsection{Carteras históricas y variables de los swaps (pregunta 10)}
+
+Las posiciones del fondo se extrajeron de los archivos de carteras históricas de inversión publicados por la Superintendencia de Pensiones. Estos archivos registran cada instrumento, fondo y fecha de cierre mensual. Se filtraron las observaciones del Fondo E de AFP Capital cuyas tasas pactadas incluyen el descriptor \texttt{SFRUS\$360}, correspondiente a la tasa SOFR denominada en dólares.
+
+Cada swap aparece con dos tasas:
+\begin{itemize}[leftmargin=*]
+\item \texttt{tasa\_pactada\_del\_fondo\_swap}: corresponde al interés que el Fondo de Pensiones acuerda pagar sobre el capital.
+\item \texttt{tasa\_pactada\_de\_la\_contraparte\_swap}: representa la tasa que paga la contraparte y que, por tanto, recibe el fondo.
+\end{itemize}
+En cada registro, una de las tasas corresponde a SOFR sin \emph{spread} (\texttt{SFRUS\$360+00,0000ACT/360}), mientras que la otra es una tasa fija en dólares (por ejemplo, \texttt{FIJAUS\$+03,8250ACT/360}, equivalente a un 3,825\% anual con base ACT/360). La combinación de ambas permite identificar el sentido del swap: si el fondo tiene pactada SOFR y la contraparte una tasa fija, el fondo recibe fija y paga flotante (compra fija); si el fondo tiene la tasa fija, paga fija y recibe flotante (venta fija). La variable \texttt{unidades} contiene el nocional en dólares, y el nemotécnico identifica a la contraparte, el vencimiento y la fecha de inicio del contrato.
+
+\subsection{Posiciones observadas en las carteras (pregunta 11)}
+
+Con esos registros se construyó una serie mensual de posiciones que comienza en enero de 2024 y llega hasta la cartera más reciente disponible. Se tomó como cartera base la correspondiente a junio de 2026, con fecha de cierre \MIIbaseFecha{}. La base completa incluye las columnas Mes, Año de madurez, Nocional compra fija, Nocional venta fija y Neto compra fija, y está guardada en \texttt{output/tablas/p11\_posiciones\_observadas.csv}. La Tabla~\ref{tab:base} contiene la cartera base y la Tabla~\ref{tab:totales} presenta los totales de cada mes.
+
+\begin{table}[H]
+\centering
+\caption{Cartera base (\MIIbase): nocional por año de madurez, en millones de USD}
+\label{tab:base}
+\begin{tabular}{lrrr}
+\toprule
+Año de madurez & Compra fija & Venta fija & Neto compra fija \\
+\midrule
+\tabla{p11_base_por_anio.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia con las carteras de la Superintendencia de Pensiones.}
+\end{table}
+
+La cartera base está compuesta por \MIIcontratosBase{} contratos. El fondo mantiene \MIIcompraBase{} millones de dólares en compra fija y \MIIventaBase{} millones en venta fija, con una posición neta de \MIInetoBase{} millones. Como referencia, el patrimonio del fondo equivalía entonces a \MIIpatBaseUsd{} miles de millones de dólares; por consiguiente, el nocional de compra fija era \MIIcompraSobrePat{} veces dicho patrimonio. Los vencimientos de ambos lados presentan perfiles muy distintos. La compra fija vence entre 2029 y 2045, tiene un plazo residual promedio de \MIIresCompra{} años y una tasa fija media de \MIItasaCompra{}\%. La venta fija, por el contrario, se concentra en contratos con vencimiento durante 2026: el \MIIpesoVentaCorto{} del nocional corresponde al tramo de 3 meses y su tasa promedio es \MIItasaVenta{}\%.
+
+\subsection{Tabla completada con el SIID (pregunta 12)}
+
+Dado que aún no estaban disponibles las carteras de julio, agosto y septiembre de 2026, fue necesario estimar las posiciones de esos meses. Para ello se supuso que los nocionales de compra fija y venta fija del fondo evolucionan, de manera independiente, en la misma proporción que sus respectivos agregados del SIID, tomando como punto de partida la cartera base:
+\[
+N^{s}_{t} = N^{s}_{\text{base}} \times \frac{\text{SIID}^{s}_{t}}{\text{SIID}^{s}_{\text{base}}},
+\qquad s \in \{\text{compra fija},\ \text{venta fija}\},
+\]
+El agregado de compra fija se asocia a la venta de tasa variable informada por el SIID, mientras que el agregado de venta fija corresponde a la compra de tasa variable. Este procedimiento supone, en términos prácticos, que la proporción que representa el fondo dentro de cada agregado permanece constante. También se mantienen, para cada sentido de la operación, la distribución por año de madurez y tramo de plazo, las duraciones y las tasas fijas pactadas de la cartera base. La posición neta se obtiene restando las ventas a las compras. La Tabla~\ref{tab:factores} muestra los factores utilizados.
+
+\begin{table}[H]
+\centering
+\caption{Agregados del SIID usados en la extrapolación}
+\label{tab:factores}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Compra fija (venta variable)} & \multicolumn{2}{c}{Venta fija (compra variable)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Mes & MMM USD & Factor & MMM USD & Factor \\
+\midrule
+\tabla{p12_factores_siid.tex}
+\bottomrule
+\end{tabular}
+\fuente{SIID, Banco Central de Chile (BDE, cuadro DER\_TAS\_FP\_STO\_01), descargado el 15-11-2026. MMM USD: miles de millones de dólares. Factor respecto de la cartera base.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Fondo E de AFP Capital: nocional total en swaps SOFR por mes, en millones de USD}
+\label{tab:totales}
+\small
+\begin{tabular}{lrrrrl}
+\toprule
+Mes & Compra fija & Venta fija & Neto compra fija & Contratos & Origen \\
+\midrule
+\tabla{p12_totales_mensuales.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia. Carteras de la Superintendencia de Pensiones (descargadas el 15-11-2026, cartera base de \MIIbase) y agregados del SIID. El detalle por año de madurez, con la columna Origen, está en \texttt{output/tablas/p12\_posiciones\_completadas.csv}.}
+\end{table}
+
+Para evaluar si el supuesto de proporcionalidad resulta adecuado, se contrastó con la trayectoria histórica del fondo (Figura~\ref{fig:prop}). El análisis indica que puede utilizarse como una aproximación inicial, pero no como una estimación precisa.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Participaciones.} En los doce meses previos a la cartera base, la proporción del fondo dentro del agregado de compra fija fluctuó entre \MIIpartCompraMin{} y \MIIpartCompraMax{}; en el agregado de venta fija, se ubicó entre \MIIpartVentaMin{} y \MIIpartVentaMax{}. No aparece una tendencia clara, aunque sí se observan variaciones puntuales en agosto y noviembre de 2025, cuando el fondo abrió y cerró posiciones de corto plazo en ambos sentidos.
+\item \textbf{Error histórico.} Si se hubiese utilizado anteriormente el mismo criterio, el error absoluto promedio para horizontes de uno y tres meses habría alcanzado \MIIerrCompraUno{} y \MIIerrCompraTres{} en compra fija, y \MIIerrVentaUno{} y \MIIerrVentaTres{} en venta fija, respectivamente. Los valores corresponden a los promedios de los últimos doce meses observados.
+\item \textbf{Composición por plazo.} La compra fija se ha concentrado de forma persistente en los tramos de 5 y 10 años, que representaban \MIIpesoCompraLargo{} de la cartera base. Sin embargo, durante 2026 el tramo de 2 años ha ganado peso a medida que los contratos se aproximan al vencimiento. Mantener sin cambios la composición de junio no captura ese envejecimiento ni los vencimientos de la venta fija, cuyo plazo es reducido.
+\end{itemize}
+
+La hipótesis presenta su mayor debilidad justamente durante los meses para los que se aplica. Desde abril de 2026, la venta fija del fondo cae con mayor rapidez que la del sistema y su participación desciende a \MIIpartVenta{} en junio. Por esta razón, la extrapolación podría sobrestimar la venta fija que continúa vigente. En consecuencia, las cifras de julio a septiembre deben leerse como estimaciones.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{p12_proporcionalidad.png}
+\caption{Participación del fondo en los agregados del SIID y composición por plazo de la compra fija}
+\label{fig:prop}
+\fuente{elaboración propia con las carteras de la Superintendencia de Pensiones y el SIID.}
+\end{figure}
+
+\subsection{Evolución de las posiciones por plazo (pregunta 13)}
+
+La Figura~\ref{fig:tramos} reúne las posiciones observadas y estimadas, clasificadas por plazo residual. Para cada swap se determinó el tiempo entre la fecha de la cartera y su vencimiento, y luego se asignó al tramo más próximo entre 3, 6, 9, 12 y 18 meses, y 2, 5 y 10 años. Si existía un empate, se asignó el tramo de mayor duración. Los totales mensuales son los mismos que aparecen en la Tabla~\ref{tab:totales}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{p13_posiciones_por_tramo.png}
+\caption{Fondo E de AFP Capital: nocional vigente en swaps SOFR, compra y venta de tasa fija por plazo residual}
+\label{fig:tramos}
+\fuente{elaboración propia. Barras positivas: compra fija; negativas: venta fija. Zona gris: meses estimados con los agregados del SIID y las ponderaciones de \MIIbase.}
+\end{figure}
+
+Hasta marzo de 2026, las posiciones nocionales del fondo estaban casi equilibradas: la compra fija se ubicaba en vencimientos largos (5 y 10 años), mientras que la venta fija se concentraba en plazos muy breves (3 meses). El saldo neto era cercano a cero (\MIInetoMar{} millones en marzo). Desde abril, la venta fija deja de renovarse y el neto sube a \MIInetoBase{} millones en junio y, según las estimaciones, a \MIInetoFin{} millones en septiembre. Un nocional neto próximo a cero no significa que la posición estuviera cubierta, porque los vencimientos de ambos lados difieren considerablemente y, por ello, también difiere su sensibilidad a las tasas. El módulo III desarrolla este punto.
+
+\subsection{Contrapartes (pregunta 14)}
+
+\begin{table}[H]
+\centering
+\caption{Contrapartes de los swaps SOFR del Fondo E de AFP Capital al \MIIbaseFecha, en millones de USD}
+\label{tab:contrapartes}
+\footnotesize
+\begin{tabular}{llrrrr}
+\toprule
+Contraparte & Origen & Compra fija & Venta fija & Bruto & Participación \\
+\midrule
+\tabla{p14_contrapartes.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia con la cartera de \MIIbase{} de la Superintendencia de Pensiones. Nocional bruto: compra más venta.}
+\end{table}
+
+El fondo opera con \MIIcontrapartes{} contrapartes (Tabla~\ref{tab:contrapartes}). En el otro extremo de las operaciones se encuentran, prácticamente en todos los casos, grandes entidades bancarias internacionales que actúan como intermediarias de derivados. Se trata de bancos de inversión y bancos universales de Estados Unidos, Francia y el Reino Unido, que concentran el \MIIextranjeras{} del nocional bruto. Las instituciones locales ---Itaú, Santander y Scotiabank en Chile--- tienen una participación menor y solo intervienen en operaciones de compra fija.
+
+La cartera presenta una concentración elevada. La contraparte de mayor tamaño reúne el \MIItopUno{} del nocional bruto; las tres principales concentran el \MIItopTres{} y las cinco primeras, el \MIItopCinco{}. El índice Herfindahl-Hirschman, calculado sobre el nocional bruto, es de \MIIhhi{} puntos, cifra que suele asociarse a una concentración entre moderada y alta. De todos modos, el nocional bruto no mide directamente el riesgo de crédito con cada contraparte, pues este depende del valor de mercado de los contratos y de las garantías intercambiadas.
+
+% -------------------------------------------------------------- Módulo III
+\section{Módulo III: análisis de las posiciones en swaps}
+
+\subsection{Regulación aplicable (pregunta 15)}
+
+\textbf{Normativa vigente.} El 9 de abril de 2026, la Superintendencia de Pensiones dio a conocer dos instrumentos regulatorios. El primero fue la Resolución Exenta N.º 549, que introduce cambios al Régimen de Inversión de los Fondos de Pensiones y fija los nuevos límites. El segundo fue la Norma de Carácter General N.º 362, que incorpora al Compendio de Normas (Libro IV, Título I, Letra A, Capítulo III) el método de cálculo, las exigencias de gestión de riesgos y los períodos de implementación. Según la Superintendencia de Pensiones (2026a), el propósito es que el riesgo asumido mediante derivados ``se mantenga dentro de márgenes prudentes y proporcionales al tamaño de cada Fondo'', además de asegurar la disponibilidad de liquidez suficiente para responder a eventuales llamados de garantías. Las principales disposiciones son cuatro.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Límite de máxima exposición en derivados (LED).} Corresponde a la exposición máxima esperada (EME) de la cartera de derivados, es decir, su pérdida potencial en condiciones de estrés de mercado, dividida por los activos del fondo. El tope es 3\% para los Fondos A y B, 2,5\% para el C y 2\% para los Fondos D y E, y su cumplimiento se controla a diario. Para efectos de este límite no se consideran los derivados de cobertura de moneda, y no se hace distinción por contraparte.
+\item \textbf{Medición del riesgo.} De acuerdo con la NCG N.º 362 (Superintendencia de Pensiones, 2026b), la EME se calcula mediante un procedimiento estándar simplificado que agrega dos elementos: la pérdida asociada al riesgo de tasa de interés y la pérdida por riesgo cambiario. El primer componente se determina utilizando el valor por punto base (VPB) de cada derivado, que mide cuánto cambia su valor ante una variación de 0,01\% en la tasa; para los swaps, se obtiene a partir de la duración modificada. A ese VPB se le aplican seis escenarios de cambios en la curva: desplazamientos paralelos al alza y a la baja, modificaciones positivas y negativas de la pendiente, y aumentos y reducciones de las tasas cortas. Los movimientos de referencia son 40 puntos base para los desplazamientos paralelos, 60 para el segmento corto y 30 para el largo. Los shocks de corto plazo se moderan en función del vencimiento residual de cada contrato. Se utiliza el escenario que arroja el resultado más desfavorable. El componente cambiario, por su parte, se determina aplicando un ponderador de 5\% a la posición neta de cada moneda extranjera.
+\item \textbf{Razón de cobertura de liquidez (RCL).} Se calcula dividiendo los activos líquidos de alta disponibilidad por las necesidades potenciales de liquidez asociadas a los derivados. Estas necesidades consideran tanto la exposición vigente sujeta a llamados de garantías como una reserva de riesgo estimada bajo el escenario de estrés más adverso. La razón debe alcanzar al menos 100\%, de forma separada para monedas locales (peso y UF) y monedas extranjeras (dólar, euro, libra, yen y dólar canadiense). Su cumplimiento también se verifica diariamente.
+\item \textbf{Riesgo de contraparte.} Las operaciones nuevas deben contar con acuerdos bilaterales para administrar colaterales ---por ejemplo, contratos tipo CSA--- o bien compensarse a través de entidades de contraparte central reconocidas. Los fondos pueden asumir los costos asociados al uso de estas entidades.
+\end{itemize}
+
+\textbf{Plazos.} Las AFP dispusieron de 210 días corridos para ajustarse a los límites LED y RCL, lo que llevaba el plazo hasta comienzos de noviembre de 2026. Para que todas las nuevas operaciones contaran con colaterales o contraparte central, el período establecido fue de 360 días. Además, conforme a la Superintendencia de Pensiones (2026a), una vez transcurridos 120 días ---a comienzos de agosto--- los excesos debían mantenerse bajo el 40\% de los márgenes máximos. En octubre, la Superintendencia endureció el calendario de transición: la Resolución Exenta N.º 1.359 (Superintendencia de Pensiones, 2026c) estableció que los excesos no podían exceder el 20\% de los márgenes máximos al 13 de octubre de 2026 ni el 10\% al 19 de octubre.
+
+\textbf{Diferencias frente a la normativa previa.} Antes de abril de 2026, el control de los derivados de inversión se efectuaba en función de su nocional. El Compendio de Normas autoriza compensar contratos comprados y vendidos sobre un mismo activo subyacente ``sin importar las fechas de vencimiento de los mismos'' (Superintendencia de Pensiones, 2026d). Bloomberg Línea (2025) señala que la supervisión de los swaps se basaba en su valor nominal y no en el riesgo asociado. La nueva regulación incorpora una dimensión distinta: en lugar de considerar solo el nocional, mide la pérdida potencial de la cartera ante variaciones de la curva.
+
+\textbf{Efectos sobre los swaps de tasas.} Con la regulación anterior, una compra fija a 10 años podía compensarse por completo con una venta fija a 3 meses del mismo nocional, pese a que la primera presenta una sensibilidad a las tasas varias decenas de veces mayor. Esa combinación es la que mantuvo el Fondo E de AFP Capital hasta marzo de 2026 (Figura~\ref{fig:tramos}): el nocional neto se aproximaba a cero, aunque la exposición a las tasas era elevada. La nueva metodología se centra en el VPB. El correspondiente a una venta fija a 3 meses es muy reducido frente al de una compra fija a 10 años, por lo que su capacidad de compensar el riesgo es prácticamente nula. Así, la venta fija de corto plazo deja de servir para satisfacer el límite; para reducir la exposición medida es necesario disminuir la compra fija de largo plazo o contrarrestarla con posiciones de sensibilidad semejante.
+
+\subsection{El quiebre de abril de 2026 (pregunta 16)}
+
+La Figura~\ref{fig:tramos} y la Tabla~\ref{tab:totales} permiten observar claramente el cambio. Según las carteras publicadas, la venta fija del fondo, que hasta ese momento avanzaba a un ritmo similar al de la compra fija, disminuye desde \MIIventaAbr{} millones de dólares en abril hasta \MIIventaBase{} millones en junio. La compra fija, en cambio, permanece estable, por lo que el saldo neto pasa de \MIInetoMar{} millones en marzo a \MIInetoBase{} millones en junio. Las estimaciones basadas en el SIID para julio-septiembre muestran que la venta fija seguiría bajando hasta \MIIventaFin{} millones y que el neto llegaría a \MIInetoFin{} millones. El agregado del sistema presenta una evolución equivalente (Figura~\ref{fig:siidswaps}).
+
+La conexión con la norma es directa:
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{La posición de venta fija de corto plazo pierde su utilidad.} Bajo el criterio anterior, estas operaciones hacían posible mantener la compra fija de largo plazo dentro del límite, gracias a la compensación de nocionales. Sin embargo, dado que el LED evalúa pérdidas en escenarios de estrés y no montos nocionales, renovar los contratos cada tres meses ya no ayuda a cumplir la exigencia. Por ello, simplemente se permite que venzan. Su corta duración hace que el ajuste sea rápido y no requiera cerrar anticipadamente los contratos.
+\item \textbf{La compra fija de largo plazo se mantiene.} Su cierre anticipado supone reconocer un valor de mercado que ya era negativo y asumir costos de término. El período de 210 días para adecuarse, junto con el hito intermedio de 120 días, permite aplazar esa decisión. Esto explica que el ajuste todavía no aparezca en las carteras publicadas hasta junio. Además, que la Superintendencia haya reducido el período de transición en octubre (Resolución Exenta N.º 1.359, pregunta 15) apunta a que el proceso de ajuste seguía en curso después del cierre de este análisis.
+\item \textbf{El nocional neto crece, aunque el riesgo cambia muy poco.} Este aumento no representa una nueva apuesta del fondo, porque la exposición a las tasas ya se encontraba incorporada en la compra fija de largo plazo. Lo que se elimina es la posición que permitía compensarla bajo el límite anterior.
+\end{itemize}
+
+Conviene considerar dos cautelas. Primero, aunque la explicación propuesta es compatible con la evidencia, los datos no permiten demostrar una relación causal: en esos mismos meses aumentaron las tasas en dólares y disminuyó el patrimonio del fondo, circunstancias que también pudieron incidir. Segundo, desde julio la composición de las posiciones se estima bajo el supuesto de proporcionalidad, cuya validez es especialmente limitada en este período (sección anterior).
+
+\subsection{PV01 de la cartera base (pregunta 17)}
+
+El PV01 cuantifica la variación de valor de una posición ante un incremento de un punto base en la tasa. Para calcularlo, cada contrato de la cartera de \MIIbase{} se valorizó con la curva del módulo I y nuevamente con esa misma curva desplazada paralelamente en un punto base. Posteriormente, los resultados se agruparon por año de madurez (Tabla~\ref{tab:pv} y Figura~\ref{fig:pv}).
+
+\textbf{Valorización.} Un swap en el que el fondo recibe una tasa fija equivale a mantener una posición larga en un bono de tasa fija y corta en un bono de tasa flotante, ambos por el mismo nocional. Dado que el bono flotante tiene un valor igual a la par, el valor del swap por cada dólar de nocional corresponde al precio del bono fijo menos uno; el signo se invierte cuando el fondo paga la tasa fija. Se adoptaron los siguientes supuestos:
+
+\begin{itemize}[leftmargin=*]
+\item Pata fija: se considera un cupón anual con convención ACT/360 (la tasa pactada se multiplica por 365/360), pagadero en cada aniversario de la fecha de vencimiento. Para contratos con duración de hasta un año, los intereses se pagan una sola vez al vencimiento. Debido a que las carteras no especifican la frecuencia de pago, se adopta la convención habitual de los swaps SOFR en dólares.
+\item Pata flotante: se utiliza SOFR sin \emph{spread} y se supone que su valor es igual a la par en cada fecha de valorización.
+\item Descuento: los flujos de cada contrato se descuentan utilizando la tasa par de Nelson y Siegel correspondiente a su plazo residual, expresada con capitalización anual.
+\item Los cálculos utilizan precios limpios, es decir, excluyen los intereses devengados.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{PV01 por año de madurez, cartera de \MIIbase}
+\label{tab:pv}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & Nocional neto & \multicolumn{3}{c}{PV01 (miles de USD por $+1$ pb)} \\
+\cmidrule(lr){3-5}
+Año de madurez & (MM USD) & Compra fija & Venta fija & Neto \\
+\midrule
+\tabla{p17_pv01.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia. Valores negativos: el fondo pierde si las tasas suben.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{p17_pv01.png}
+\caption{PV01 por año de madurez y sentido de la operación}
+\label{fig:pv}
+\fuente{elaboración propia.}
+\end{figure}
+
+El PV01 agregado es de \MIIIpv{} mil dólares. Esto implica que, ante un aumento de un punto base en la curva, el fondo pierde aproximadamente \MIIIpvAbs{} millones de dólares. La posición de compra fija aporta \MIIIpvCompra{} mil, mientras que la venta fija solo compensa \MIIIpvVenta{} mil, pese a que su nocional equivale a la mitad del de compra. Asimismo, gran parte de esa compensación proviene de unos pocos contratos a 30 años y no de las ventas fijas de corto plazo: los 4.211 millones con vencimiento en 2026 presentan un PV01 de apenas 59 mil dólares.
+
+\textbf{Por qué se emplean tasas par.} La tasa fija de un swap contratado hoy coincide, por definición, con la tasa par de su vencimiento: aquella que hace que el bono fijo equivalente se valore a la par y que el valor inicial del swap sea cero. En consecuencia, el valor de un contrato vigente está determinado por la diferencia entre su tasa fija pactada y la tasa par actual para el plazo que le resta. Su PV01 mide la sensibilidad a esa tasa. Trabajar con una curva par permite valorar directamente cada contrato, sin construir previamente una curva cero cupón. Además, dado que las CMT del módulo I también son tasas par, utilizarlas evita una conversión adicional y el error que podría introducir. La contrapartida es que se trata de una aproximación: descontar todos los flujos a una única tasa solo resulta exacto para un contrato a la par, y pierde precisión cuando la tasa pactada se distancia de la tasa de mercado.
+
+\textbf{Limitación:} uso de la curva del Tesoro para swaps SOFR. En los mercados, la valoración de estos swaps se realiza con la curva de swaps SOFR, no con la curva del Tesoro. Este análisis no incorpora la diferencia entre ambas, conocida como \emph{swap spread}. En los vencimientos largos, la tasa swap ha sido inferior a la del Tesoro. Por ello, el ejercicio descuenta utilizando tasas algo mayores y subestima el valor de las posiciones que reciben fija: para junio de 2026, el modelo estima \MIIIvalorBase{} millones de dólares, frente a los \MIIIvalorBaseSP{} millones que suman los valores reportados en la cartera. Las variaciones de valor sí son confiables si el \emph{spread} permanece estable: la correlación entre el mark-to-market mensual calculado por el modelo y el cambio del valor informado es \MIIIcorrInformado{}. Si el \emph{spread} cambia, se genera un error que no puede cuantificarse con la información disponible.
+
+\subsection{Tipo de exposición (pregunta 18)}
+
+A través de los swaps, el fondo adquiere duración en dólares. Recibir una tasa fija a 5 o 10 años y pagar SOFR equivale, desde la perspectiva del riesgo de tasas, a comprar un bono del Tesoro de ese plazo financiándolo a la tasa de un día. La posición obtiene ganancias cuando bajan las tasas largas y pérdidas cuando suben, sin requerir el desembolso del nocional. La venta fija tiene el efecto contrario, similar a vender un bono; sin embargo, al concentrarse en vencimientos de tres meses, su duración es muy baja.
+
+La exposición puede dimensionarse convirtiendo el PV01 a una medida de duración. Para un bono de valor $P$ y duración modificada $D$, el PV01 corresponde a $D \times P \times 0{,}0001$. Al compararlo con el patrimonio del fondo, equivalente a \MIIpatBaseUsd{} miles de millones de dólares, el PV01 neto de los swaps representa \MIIIduracion{} años adicionales de duración. Dicho de otro modo, un desplazamiento paralelo al alza de 100 puntos base en la curva en dólares produciría una pérdida cercana a \MIIIcienPb{} millones de dólares, equivalente al \MIIIcienPbPat{} del patrimonio. El límite LED para el Fondo E es de 2\%, aunque se calcula mediante los escenarios establecidos en la regulación y no a partir de un aumento de 100 puntos base.
+
+Respecto de los vencimientos, el riesgo se concentra entre 2029 y 2036, dentro del segmento de 3 a 10 años de la curva. Para los vencimientos de 2055 y 2056, el fondo paga tasa fija. Esto configura una posición menor y de signo contrario a 30 años, que se beneficia cuando aumenta la pendiente de la curva entre 10 y 30 años.
+
+La explicación económica puede resumirse así: el Fondo E mantiene principalmente inversiones en renta fija chilena, y los swaps le permiten incorporar duración sobre otra curva sin vender activos ni utilizar caja. Cuando la curva en dólares tiene pendiente positiva, recibir una tasa fija larga y pagar una flotante también genera \emph{carry} positivo, siempre que las tasas cortas no aumenten. A cambio, el fondo asume exposición al nivel de las tasas largas estadounidenses, un riesgo que no está vinculado con la inflación ni con las tasas chilenas que determinan el valor de una pensión en UF. Además, se trata de una posición apalancada, ya que la exposición no está limitada por el capital invertido.
+
+\subsection{Mark-to-market mensual (pregunta 19)}
+
+Para cada mes comprendido entre febrero de 2024 y septiembre de 2026 se utilizó la cartera correspondiente al cierre del mes previo, sin sumar nuevas operaciones ni ajustes. Esa cartera se valorizó al inicio y al término del mes utilizando la curva vigente en cada fecha. Durante ese intervalo, los contratos envejecen un mes; por tanto, en cada cálculo se considera el plazo residual actualizado y los contratos que vencen dentro del mes se valoran en cero al cierre. El mark-to-market corresponde a la diferencia entre ambos valores.
+
+Se mantienen los mismos criterios de valoración definidos en la pregunta 17. Al utilizar precios limpios, el cálculo excluye el \emph{carry}, es decir, los intereses fijos y flotantes que se devengan o pagan durante el mes. Esta exclusión limita el alcance de la serie: no representa el retorno total de los swaps, sino solamente el efecto del movimiento de las tasas y del transcurso del tiempo sobre su valor. Tampoco considera el resultado de las operaciones que se abrieron durante el mes.
+
+\textbf{Meses con posiciones estimadas.} Para agosto y septiembre de 2026, la posición inicial corresponde a las carteras estimadas de julio y agosto, respectivamente (pregunta 12). En julio se parte de la cartera observada de junio. Para los meses estimados se mantienen las duraciones correspondientes a la cartera base.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{p19_mtm.png}
+\caption{Mark-to-market mensual de los swaps SOFR y su suma acumulada, en millones de USD}
+\label{fig:mtm}
+\fuente{elaboración propia. Excluye intereses devengados (\emph{carry}). La serie completa está en \texttt{output/tablas/p19\_mtm\_mensual.csv}.}
+\end{figure}
+
+Los resultados de la Figura~\ref{fig:mtm} pueden resumirse en tres puntos. Primero, los movimientos se vuelven mayores a medida que aumenta el tamaño de la posición: el PV01 al comienzo de cada mes pasa de medio millón de dólares por punto base a inicios de 2024 a cerca de cuatro millones en 2026. Segundo, hasta fines de 2025 se alternan resultados positivos y negativos, en consonancia con los cambios de las tasas en dólares; el acumulado se mantiene acotado, en \MIIImtmVeinticuatro{} millones en 2024 y \MIIImtmVeinticinco{} millones en 2025. Tercero, durante 2026 se registran pérdidas en \MIIImesesNeg{} de los nueve meses, por un total de \MIIImtmVeintiseis{} millones de dólares. Septiembre de 2026 presenta el resultado más desfavorable (\MIIIpeorUsd{} millones), coincidiendo con un fuerte aumento de la curva en dólares; para ese mes se utilizaron posiciones estimadas. En todo el período, el resultado acumulado alcanza \MIIImtmTotal{} millones.
+
+\subsection{Contribución a la rentabilidad del fondo (pregunta 20)}
+
+La contribución aproximada de los swaps a la rentabilidad de cada mes de 2026 se calcula mediante la siguiente expresión:
+\[
+r_t^{\text{swaps}} = \frac{\text{MTM}_t}{P_{t-1}},
+\]
+En esta fórmula, $P_{t-1}$ representa el patrimonio al inicio del mes. El mark-to-market expresado en dólares se convirtió a pesos utilizando el tipo de cambio de cierre mensual publicado en ``Valores monetarios'' de la Superintendencia de Pensiones. Para obtener el acumulado se aplica $\prod_s (1 + r_s^{\text{swaps}}) - 1$. La comparación se efectúa en términos nominales: la expresión anterior, calculada en pesos, representa una contribución nominal y se contrasta con la rentabilidad nominal del valor cuota obtenida en la pregunta 8.
+
+\begin{table}[H]
+\centering
+\caption{Contribución estimada de los swaps SOFR a la rentabilidad del Fondo E en 2026}
+\label{tab:contrib}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & MTM & Dólar & MTM & Patrimonio & \multicolumn{2}{c}{Contribución swaps} & Fondo \\
+\cmidrule(lr){6-7}
+Mes & (MM USD) & (\$) & (MMM\$) & inicial (MMM\$) & Mensual & Acumulada & acumulado \\
+\midrule
+\tabla{p20_contribucion.tex}
+\bottomrule
+\end{tabular}
+\fuente{elaboración propia. * Meses cuya posición inicial es estimada. MMM\$: miles de millones de pesos. Fondo acumulado: rentabilidad nominal del valor cuota desde el 31-12-2025.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{p20_contribucion.png}
+\caption{Rentabilidad nominal acumulada del Fondo E y contribución estimada de los swaps, 2026}
+\label{fig:contrib}
+\fuente{elaboración propia. ``Resto de la cartera'' es la diferencia compuesta entre ambas series, no una medición directa.}
+\end{figure}
+
+Durante enero-septiembre de 2026, la contribución acumulada de los swaps fue de $-$9,93\%, frente a una rentabilidad nominal del fondo de \MIIIfondoAcum{} (Tabla~\ref{tab:contrib} y Figura~\ref{fig:contrib}). Por lo tanto, la pérdida estimada de los swaps es superior a la disminución total del valor cuota. Esto supone que los demás activos de la cartera habrían generado una rentabilidad aproximada de \MIIIrestoAcum{} en el período. Ambas series muestran un comportamiento conjunto, con una correlación mensual de \MIIIcorrVeinte{}; además, septiembre es el peor mes tanto para el fondo como para los swaps.
+
+\textbf{Contraste con el valor informado por la AFP.} Como casi la mitad de la pérdida de 2026 se concentra en agosto y septiembre, meses que usan posiciones estimadas, el modelo se contrastó con los meses observados. La variación mensual del valor de mercado que la AFP informa en sus carteras se mueve casi uno a uno con el mark-to-market del modelo: la pendiente de una regresión entre ambas es de 0,89 en 28 meses. Entre enero y junio de 2026, el modelo suma una pérdida de 157 millones de dólares y el valor informado, una de 144 millones. Se trata de un contraste aproximado, ya que el valor informado también incluye operaciones nuevas y devengo. Además, considerando solo los meses cuya posición inicial es observada, hasta julio, la contribución acumulada de los swaps ya alcanza $-$4,90\%, frente a $-$3,25\% del fondo. Por lo tanto, la conclusión no depende de los meses estimados, aunque su magnitud final sí.
+
+\textbf{Esta comparación no equivale a una descomposición exhaustiva de la rentabilidad.} La parte asignada al ``resto de la cartera'' incorpora distintos elementos que no fueron cuantificados:
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Tasas locales y renta fija nacional.} Constituyen la principal inversión del Fondo E y, en un año habitual, sus variaciones de valor y devengos tienen un peso superior al de cualquier otro componente.
+\item \textbf{UF.} Durante el período, la UF subió 3,35\%, lo que incrementa el retorno nominal de los instrumentos reajustables.
+\item \textbf{Tipo de cambio.} Afecta tanto a las inversiones internacionales sin cobertura como a los otros derivados que mantiene el fondo.
+\item El \emph{carry} de los swaps y las operaciones realizadas durante el mes, excluidos por la metodología, además de las comisiones y los movimientos por aportes y retiros.
+\end{itemize}
+
+También deben considerarse los errores derivados de las aproximaciones utilizadas: se empleó la curva del Tesoro en lugar de la curva swap, el ajuste de Nelson y Siegel fue menos preciso en septiembre de 2026 y se estimaron las posiciones de agosto y septiembre, meses que concentran cerca de la mitad de las pérdidas del año. Por ello, la cifra debe interpretarse como una referencia de magnitud. Los swaps explican una fracción muy significativa de la caída del fondo, posiblemente la principal, pero los antecedentes no permiten concluir que expliquen la totalidad ni establecer el monto con esa exactitud.
+
+\subsection{Evaluación (pregunta 21)}
+
+\textbf{Efecto sobre el desempeño.} Los antecedentes indican que las posiciones en swaps constituyeron el principal factor identificable de la caída del Fondo E de AFP Capital durante 2026. La contribución estimada de \MIIIswapsAcum{} es comparable en magnitud con la rentabilidad nominal del fondo (\MIIIfondoAcum{}) y sigue de cerca su evolución mensual. El mecanismo observado es consistente a lo largo de los tres módulos: el fondo recibía tasas fijas en plazos de 3 a 10 años, por un nocional cercano al doble de su patrimonio, mientras que entre diciembre de 2025 y septiembre de 2026 la tasa par a 10 años aumentó alrededor de \MIIIdifDiez{} puntos base, según la curva estimada.
+
+\textbf{Efecto sobre el riesgo.} El aspecto más relevante no es únicamente el resultado anual, sino el nivel de riesgo asumido. Un PV01 equivalente a \MIIIduracion{} años de duración adicional sobre la curva de otro país parece incompatible con el perfil del fondo más conservador del sistema, y esa exposición no quedaba reflejada en una regulación centrada en el nocional neto. La pérdida de 2026 no fue un desenlace extraordinario, sino una consecuencia esperable de esa exposición ante un aumento de las tasas. Sin embargo, la posición tampoco debe juzgarse exclusivamente por el resultado final: en 2025 generó ganancias por \MIIImtmVeinticinco{} millones de dólares de mark-to-market, además del \emph{carry}, y habría obtenido resultados positivos si las tasas hubiesen disminuido.
+
+\textbf{Limitaciones.} Las conclusiones dependen de varias aproximaciones: utilizar la curva del Tesoro en vez de la curva swap, asumir determinadas convenciones de pago, excluir el \emph{carry}, estimar las posiciones desde julio y no contar con una descomposición integral de la rentabilidad. Aunque estas limitaciones no modifican el signo ni el orden de magnitud de los resultados, impiden precisar una cifra exacta.
+
+\textbf{Consecuencias para una persona afiliada próxima a jubilarse mediante retiro programado.} En esta modalidad, la pensión se calcula dividiendo el saldo de la cuenta por el capital requerido para financiar una unidad de pensión, y el cálculo se actualiza cada año. Por ello, el efecto no se reduce a una disminución temporal del valor cuota: si una persona se pensiona con un saldo menor, esa reducción se refleja en una pensión inicial proporcionalmente más baja. Según la contribución estimada, alguien que mantuvo la totalidad de sus ahorros en este fondo durante 2026 tendría un saldo cercano a 10\% menor que el que habría acumulado sin los swaps y, manteniendo constante el capital necesario, recibiría una primera pensión inferior en la misma proporción.
+
+Para determinar y cuantificar el eventual perjuicio o beneficio sería necesario contar con los siguientes elementos:
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Un parámetro de comparación definido.} La alternativa contrafactual más directa consiste en considerar el mismo fondo sin posiciones en swaps. También podría utilizarse como referencia el promedio del sistema o una cartera representativa de renta fija local. La conclusión variará según el referente seleccionado.
+\item \textbf{Un período de evaluación.} Si el análisis se limita a 2026, el efecto corresponde a una pérdida. Si se considera todo el período desde que se abrieron las posiciones, deben incorporarse también las ganancias y el \emph{carry} obtenidos en 2024 y 2025 por esa misma persona afiliada. Por tanto, el efecto neto depende de la fecha en que ingresó al fondo.
+\item \textbf{Antecedentes de la persona afiliada.} Se necesitan su saldo, la fecha en que se pensiona, el tiempo que permaneció en el fondo y si ya retiró sus recursos o seguirá expuesta. En el retiro programado, el saldo continúa invertido, de modo que una posterior recuperación de las tasas podría revertir parte de la pérdida en los recálculos siguientes, salvo que las posiciones se hayan cerrado previamente y la pérdida haya quedado realizada.
+\item \textbf{Parámetros previsionales.} Deben considerarse la tasa de interés técnica y las tablas de mortalidad vigentes, porque ambas determinan el capital necesario. Así, una variación de las tasas locales de largo plazo puede modificar la pensión incluso si el saldo permanece constante.
+\item Una valoración integral de los swaps, basada en la curva swap, los flujos efectivamente pagados y recibidos y el \emph{carry}, además de las posiciones reales correspondientes a julio, agosto y septiembre.
+\end{itemize}
+
+Con estos antecedentes, el cálculo requeriría reconstruir la trayectoria contrafactual del valor cuota del fondo, aplicarla al saldo de la persona afiliada y recalcular su pensión en la fecha de jubilación para luego compararla con la pensión efectiva. Consideramos que, para alguien próximo a pensionarse, el criterio relevante no debe limitarse al resultado obtenido, sino que también debe evaluar si el riesgo asumido era coherente con las expectativas razonables asociadas al Fondo E.
+
+\subsection{Autorización (pregunta 22)}
+Los estudiantes de este grupo no autorizamos a que este informe sea compartido.
+
+% -------------------------------------------------------------- Referencias
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+
+\begin{itemize}[leftmargin=*,label={}]
+\item Board of Governors of the Federal Reserve System (s.f.). \textit{Selected
+Interest Rates (Daily), H.15}. \url{https://www.federalreserve.gov/releases/h15/}
+\item Bloomberg Línea (2025, 25 de noviembre). Regulador chileno busca frenar auge de derivados que han
+disparado rentabilidad de las AFP. \url{https://www.bloomberglinea.com/latinoamerica/chile/regulador-chileno-busca-frenar-auge-de-derivados-que-han-disparado-rentabilidad-de-las-afp/}
+\item Gürkaynak, R. S., Sack, B. y Wright, J. H. (2007). The U.S. Treasury yield
+curve: 1961 to the present. \textit{Journal of Monetary Economics}, 54(8), 2291--2304.
+\item Nelson, C. R. y Siegel, A. F. (1987). Parsimonious modeling of yield curves.
+\textit{Journal of Business}, 60(4), 473--489.
+\item Superintendencia de Pensiones (2026a, 9 de abril). Superintendencia de Pensiones
+perfecciona regulación aplicable a las operaciones con instrumentos derivados
+efectuadas por los Fondos de Pensiones [comunicado sobre la Resolución Exenta N.º 549
+y la NCG N.º 362]. \url{https://www.spensiones.cl/portal/institucional/594/w3-article-17012.html}
+\item Superintendencia de Pensiones (2026b). \textit{Norma de Carácter General N.º 362},
+9 de abril de 2026. \url{https://www.spensiones.cl/apps/GetFile.php?id=003&namefile=NCG-SP%2FNP0000362.pdf}
+\item Superintendencia de Pensiones (2026c). \textit{Resolución Exenta N.º 1.359}, 6
+de octubre de 2026, que modifica la Resolución Exenta N.º 549 (extracto publicado en
+el Diario Oficial el 17 de octubre de 2026).
+\url{https://www.diariooficial.interior.gob.cl/publicaciones/2026/10/17/44576/01/2886337.pdf}
+\item Superintendencia de Pensiones (2026d). \textit{Compendio de Normas del Sistema de
+Pensiones}, Libro IV, Título I, Letra A, Capítulo III: Operaciones con instrumentos
+derivados. \url{https://www.spensiones.cl/portal/compendio/596/w3-propertyvalue-3099.html}
+\item Svensson, L. E. O. (1994). Estimating and interpreting forward interest rates:
+Sweden 1992--1994. \textit{NBER Working Paper} N.º 4871.
+\item U.S. Department of the Treasury (s.f.). \textit{Treasury Yield Curve
+Methodology}. \url{https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology}
+\end{itemize}
+
+% ------------------------------------------------------------------ Anexos
+\appendix
+\section{Supuestos y aproximaciones}
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Curvas.} Curva par de Nelson y Siegel sobre las CMT, con $\tau$ único y
+$\beta$ mensuales; movimientos paralelos de un punto base para el PV01.
+\item \textbf{Contratos.} Cupón fijo anual ACT/360, pago único en contratos de hasta un
+año, pata flotante a la par, precios limpios; no se modela el \emph{swap spread}.
+\item \textbf{Posiciones.} Carteras observadas hasta junio de 2026; julio a septiembre
+estimados con los agregados del SIID y la composición de junio.
+\item \textbf{Fechas.} Las carteras y las curvas corresponden al último día hábil de
+cada mes; los meses estimados se fechan al último día del mes.
+\item \textbf{Aproximaciones de primer orden.} La duración equivalente y la pérdida
+ante 100 puntos base se obtienen escalando el PV01, sin convexidad.
+\end{itemize}
+
+\section{Fuentes y fechas de descarga}
+
+Todos los datos se descargaron el 15 de noviembre de 2026; el detalle por archivo está
+en \texttt{data/raw/registro\_descargas.csv}.
+
+\begin{itemize}[leftmargin=*]
+\item FRED, Federal Reserve Bank of St.\ Louis: tasas CMT (series DGS).
+\item Federal Reserve Board: curva de Gürkaynak, Sack y Wright (\texttt{feds200628.csv}).
+\item Superintendencia de Pensiones: valores cuota y patrimonio; valores monetarios (UF
+y dólar); carteras históricas de inversión (cartera base: junio de 2026).
+\item Banco Central de Chile, SIID y Base de Datos Estadísticos: cuadros
+DER\_RES\_POS\_02 y DER\_TAS\_FP\_STO\_01.
+\item Superintendencia de Pensiones: comunicado del 9 de abril de 2026 sobre la
+Resolución Exenta N.º 549 y la NCG N.º 362; texto de la NCG N.º 362; Resolución
+Exenta N.º 1.359; Compendio de Normas del Sistema de Pensiones, Libro IV, Título I,
+Letra A, Capítulo III (consultados el 15-11-2026 y el 24-11-2026).
+\end{itemize}
+
+\section{Código y datos}
+
+El trabajo se realizó en Python (pandas, numpy y matplotlib) y el informe en LaTeX. El
+código y los datos necesarios para reproducirlo están en: \url{https://github.com/BobenMJ/mf262-swaps-fondo-e}. Con \texttt{python main.py} se regeneran
+todas las tablas y gráficos sin conexión a internet.
+
+\section{Uso de inteligencia artificial}
+
+Se utilizó Claude (Anthropic, modelo
+Claude Fable 5.2) en tres tareas: programación (descarga y lectura de datos, estimación,
+valorización, tablas y gráficos), análisis (identificación de fuentes y formatos,
+revisión de resultados) y redacción de borradores del informe. Los resultados se
+verificaron de las siguientes formas: contraste de los formatos y valores de muestra
+con los sitios de origen; pruebas de las funciones de lectura y de valorización con
+casos de resultado conocido; comparación de la curva estimada con la de la Reserva
+Federal; comparación de la suma de las carteras de todas las AFP con el agregado del
+SIID; y comparación del valor de los swaps del modelo con el informado en las carteras.
+La revisión final del informe y del repositorio también se apoyó en Claude (modelo
+Claude Opus 5.5). 
+
+
+\end{document}
