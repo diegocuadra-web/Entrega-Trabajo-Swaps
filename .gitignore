@@ -1,0 +1,21 @@
+# Clave de FRED: nunca al repositorio ni al ZIP
+FRED_API_KEY.env
+*.env
+
+# Entorno virtual y archivos temporales
+.venv/
+_pycache_/
+*.pyc
+.DS_Store
+
+# Base completa de carteras de la SP (117 MB)
+data/raw/sp_carteras/chistAFP.zip
+
+# Archivos auxiliares de LaTeX
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.toc
+*.out
+*.synctex.gz
