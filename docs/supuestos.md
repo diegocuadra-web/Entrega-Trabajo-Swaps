@@ -1,8 +1,5 @@
 # Supuestos y decisiones metodológicas
 
-Registro vivo. Cada punto indica la pregunta del enunciado a la que afecta. Lo marcado
-*por verificar* o *por decidir* todavía no está resuelto por el grupo.
-
 ## Datos (15-11-2026)
 
 1. **CMT (P2).** Series diarias DGS1MO, DGS3MO, DGS6MO, DGS1, DGS2, DGS3, DGS5, DGS7, DGS10,
@@ -16,8 +13,7 @@ Registro vivo. Cada punto indica la pregunta del enunciado a la que afecta. Lo m
    toda la ventana del análisis (hasta el 30-09-2026) usa valores confirmados. El patrimonio
    viene en pesos.
 4. **UF y tipo de cambio (P8 y P20).** Página "Valores monetarios" de la Superintendencia de
-   Pensiones (columnas Dólar y U.F., diarias). *Por verificar:* que la columna Dólar
-   corresponda al dólar observado del Banco Central.
+   Pensiones (columnas Dólar y U.F., diarias). 
 5. **SIID (P9 y P12).** Se usan los cuadros de la Base de Datos Estadísticos (BDE) del Banco
    Central, que publica las series del Monitor de Derivados del SIID:
    - `DER_RES_POS_02`: montos vigentes en derivados de los Fondos de Pensiones por subyacente.
